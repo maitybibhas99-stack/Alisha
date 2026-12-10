@@ -3,8 +3,7 @@ name: Build Alisha APK
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,29 +11,25 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Alisha Android APK
     runs-on: ubuntu-latest
-
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
 
-      - name: Install Android SDK Packages
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK Packages
         run: |
-          echo "Android SDK: $ANDROID_HOME"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+          sdkmanager --install \
             "platform-tools" \
             "platforms;android-34" \
             "build-tools;34.0.0"
@@ -44,22 +39,16 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Verify Build Environment
-        run: |
-          java -version
-          gradle --version
-          ls "$ANDROID_HOME/platforms"
-
-      - name: Build Alisha Debug APK
+      - name: Build APK
         run: |
           gradle assembleDebug --no-daemon --stacktrace
 
       - name: Verify APK
         run: |
-          ls -lh app/build/outputs/apk/debug/
           test -f app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/
 
-      - name: Upload Alisha APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Alisha-v0.1-APK
